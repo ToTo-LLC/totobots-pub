@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local working/temporary files
+volatile/
+
+# totobots-pub compatibility scan marker (local developer cache)
+.totobots-compatible.tmp
