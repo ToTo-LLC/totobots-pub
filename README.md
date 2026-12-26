@@ -87,9 +87,16 @@ environments. Do **not** introduce:
 - `subprocess` or `multiprocessing`
 - Hardcoded HTTP clients (`requests`, `httpx`, `urllib3`)
 
-`tests/test_import_safety.py` enforces an allowlist of portable stdlib modules
-plus `yaml` (cross-checked against `pyyaml` in `pyproject.toml`) over all
-package sources, including static `importlib.import_module` / `__import__` calls.
+Sanity checks keep the contract enforceable:
+
+- `tests/test_import_safety.py` builds a dynamic portable stdlib allowlist as
+  `sys.stdlib_module_names - PYODIDE_UNSUPPORTED_STDLIB`, allows internal
+  `totobots_pub` imports, and requires approved third-party distributions
+  (`pyyaml` → `yaml`) to match both `pyproject.toml` and the pinned Pyodide
+  package snapshot in `tests/data/pyodide_manifest.json`.
+- `tests/test_coding_practices.py` AST-scans library sources for process
+  escapes (`os.system` / `os.exec*` / …), dynamic `eval`/`exec`/`compile`,
+  raw `Exception`/`RuntimeError`, and thread/process pool primitives.
 
 Future locking uses atomic lockfiles or optimistic concurrency checks. External
 fetches use pluggable fetcher callables supplied by the host environment.

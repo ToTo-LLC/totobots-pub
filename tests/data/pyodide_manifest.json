@@ -1,0 +1,1768 @@
+{
+  "pyodide_version": "0.29.5",
+  "source_url": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide-lock.json",
+  "info": {
+    "abi_version": "2025_0",
+    "arch": "wasm32",
+    "platform": "emscripten_4_0_9",
+    "python": "3.13.2"
+  },
+  "packages": {
+    "affine": {
+      "imports": [
+        "affine"
+      ]
+    },
+    "affine-tests": {
+      "imports": []
+    },
+    "aiohappyeyeballs": {
+      "imports": [
+        "aiohappyeyeballs"
+      ]
+    },
+    "aiohttp": {
+      "imports": [
+        "aiohttp"
+      ]
+    },
+    "aiohttp-tests": {
+      "imports": []
+    },
+    "aiosignal": {
+      "imports": [
+        "aiosignal"
+      ]
+    },
+    "altair": {
+      "imports": [
+        "altair"
+      ]
+    },
+    "annotated-types": {
+      "imports": [
+        "annotated_types"
+      ]
+    },
+    "annotated-types-tests": {
+      "imports": []
+    },
+    "anyio": {
+      "imports": [
+        "anyio"
+      ]
+    },
+    "apsw": {
+      "imports": [
+        "apsw"
+      ]
+    },
+    "apsw-tests": {
+      "imports": []
+    },
+    "argon2-cffi": {
+      "imports": [
+        "argon2"
+      ]
+    },
+    "argon2-cffi-bindings": {
+      "imports": [
+        "_argon2_cffi_bindings"
+      ]
+    },
+    "asciitree": {
+      "imports": [
+        "asciitree"
+      ]
+    },
+    "astropy": {
+      "imports": [
+        "astropy"
+      ]
+    },
+    "astropy-iers-data": {
+      "imports": [
+        "astropy_iers_data"
+      ]
+    },
+    "astropy-iers-data-tests": {
+      "imports": []
+    },
+    "asttokens": {
+      "imports": [
+        "asttokens"
+      ]
+    },
+    "async-timeout": {
+      "imports": [
+        "async_timeout"
+      ]
+    },
+    "atomicwrites": {
+      "imports": [
+        "atomicwrites"
+      ]
+    },
+    "attrs": {
+      "imports": [
+        "attr",
+        "attrs"
+      ]
+    },
+    "audioop-lts": {
+      "imports": [
+        "audioop"
+      ]
+    },
+    "autograd": {
+      "imports": [
+        "autograd"
+      ]
+    },
+    "autograd-tests": {
+      "imports": []
+    },
+    "awkward-cpp": {
+      "imports": [
+        "awkward_cpp"
+      ]
+    },
+    "b2d": {
+      "imports": [
+        "b2d"
+      ]
+    },
+    "bcrypt": {
+      "imports": [
+        "bcrypt"
+      ]
+    },
+    "beautifulsoup4": {
+      "imports": [
+        "bs4"
+      ]
+    },
+    "beautifulsoup4-tests": {
+      "imports": []
+    },
+    "bilby-cython": {
+      "imports": [
+        "bilby_cython"
+      ]
+    },
+    "bilby-cython-tests": {
+      "imports": []
+    },
+    "biopython": {
+      "imports": [
+        "Bio",
+        "BioSQL"
+      ]
+    },
+    "bitarray": {
+      "imports": [
+        "bitarray"
+      ]
+    },
+    "bitarray-tests": {
+      "imports": []
+    },
+    "bitstring": {
+      "imports": [
+        "bitstring"
+      ]
+    },
+    "bleach": {
+      "imports": [
+        "bleach"
+      ]
+    },
+    "blosc2": {
+      "imports": [
+        "blosc2"
+      ]
+    },
+    "bokeh": {
+      "imports": [
+        "bokeh"
+      ]
+    },
+    "boost-histogram": {
+      "imports": [
+        "boost_histogram"
+      ]
+    },
+    "bottleneck": {
+      "imports": [
+        "bottleneck"
+      ]
+    },
+    "brotli": {
+      "imports": [
+        "brotli"
+      ]
+    },
+    "cachetools": {
+      "imports": [
+        "cachetools"
+      ]
+    },
+    "cartopy": {
+      "imports": [
+        "cartopy"
+      ]
+    },
+    "cartopy-tests": {
+      "imports": []
+    },
+    "casadi": {
+      "imports": [
+        "casadi"
+      ]
+    },
+    "cbor-diag": {
+      "imports": [
+        "cbor_diag"
+      ]
+    },
+    "certifi": {
+      "imports": [
+        "certifi"
+      ]
+    },
+    "cffi": {
+      "imports": [
+        "cffi"
+      ]
+    },
+    "cffi-example": {
+      "imports": [
+        "cffi_example"
+      ]
+    },
+    "cftime": {
+      "imports": [
+        "cftime"
+      ]
+    },
+    "charset-normalizer": {
+      "imports": [
+        "charset_normalizer"
+      ]
+    },
+    "clarabel": {
+      "imports": [
+        "clarabel"
+      ]
+    },
+    "click": {
+      "imports": [
+        "click"
+      ]
+    },
+    "cligj": {
+      "imports": [
+        "cligj"
+      ]
+    },
+    "clingo": {
+      "imports": [
+        "clingo"
+      ]
+    },
+    "cloudpickle": {
+      "imports": [
+        "cloudpickle"
+      ]
+    },
+    "cmyt": {
+      "imports": [
+        "cmyt"
+      ]
+    },
+    "cobs": {
+      "imports": [
+        "cobs"
+      ]
+    },
+    "colorspacious": {
+      "imports": [
+        "colorspacious"
+      ]
+    },
+    "contourpy": {
+      "imports": [
+        "contourpy"
+      ]
+    },
+    "coolprop": {
+      "imports": [
+        "CoolProp"
+      ]
+    },
+    "coolprop-tests": {
+      "imports": []
+    },
+    "coverage": {
+      "imports": [
+        "coverage"
+      ]
+    },
+    "cramjam": {
+      "imports": [
+        "cramjam"
+      ]
+    },
+    "crc32c": {
+      "imports": [
+        "crc32c"
+      ]
+    },
+    "cryptography": {
+      "imports": [
+        "cryptography"
+      ]
+    },
+    "cryptography-tests": {
+      "imports": []
+    },
+    "css-inline": {
+      "imports": [
+        "css_inline"
+      ]
+    },
+    "cssselect": {
+      "imports": [
+        "cssselect"
+      ]
+    },
+    "cvxpy-base": {
+      "imports": [
+        "cvxpy"
+      ]
+    },
+    "cvxpy-base-tests": {
+      "imports": []
+    },
+    "cycler": {
+      "imports": [
+        "cycler"
+      ]
+    },
+    "cysignals": {
+      "imports": [
+        "cysignals"
+      ]
+    },
+    "cytoolz": {
+      "imports": [
+        "cytoolz"
+      ]
+    },
+    "cytoolz-tests": {
+      "imports": []
+    },
+    "decorator": {
+      "imports": [
+        "decorator"
+      ]
+    },
+    "demes": {
+      "imports": [
+        "demes"
+      ]
+    },
+    "deprecated": {
+      "imports": [
+        "deprecated"
+      ]
+    },
+    "deprecation": {
+      "imports": [
+        "deprecation"
+      ]
+    },
+    "diskcache": {
+      "imports": [
+        "diskcache"
+      ]
+    },
+    "distlib": {
+      "imports": [
+        "distlib"
+      ]
+    },
+    "distro": {
+      "imports": [
+        "distro"
+      ]
+    },
+    "docutils": {
+      "imports": [
+        "docutils"
+      ]
+    },
+    "donfig": {
+      "imports": [
+        "donfig"
+      ]
+    },
+    "donfig-tests": {
+      "imports": []
+    },
+    "ewah-bool-utils": {
+      "imports": [
+        "ewah_bool_utils"
+      ]
+    },
+    "ewah-bool-utils-tests": {
+      "imports": []
+    },
+    "exceptiongroup": {
+      "imports": [
+        "exceptiongroup"
+      ]
+    },
+    "executing": {
+      "imports": [
+        "executing"
+      ]
+    },
+    "fastapi": {
+      "imports": [
+        "fastapi"
+      ]
+    },
+    "fastcan": {
+      "imports": [
+        "fastcan"
+      ]
+    },
+    "fastcan-tests": {
+      "imports": []
+    },
+    "fastparquet": {
+      "imports": [
+        "fastparquet"
+      ]
+    },
+    "fiona": {
+      "imports": [
+        "fiona"
+      ]
+    },
+    "fonttools": {
+      "imports": [
+        "fontTools"
+      ]
+    },
+    "freesasa": {
+      "imports": [
+        "freesasa"
+      ]
+    },
+    "frozenlist": {
+      "imports": [
+        "frozenlist"
+      ]
+    },
+    "fsspec": {
+      "imports": [
+        "fsspec"
+      ]
+    },
+    "fsspec-tests": {
+      "imports": []
+    },
+    "future": {
+      "imports": [
+        "future"
+      ]
+    },
+    "future-tests": {
+      "imports": []
+    },
+    "galpy": {
+      "imports": [
+        "galpy"
+      ]
+    },
+    "geopandas": {
+      "imports": [
+        "geopandas"
+      ]
+    },
+    "geopandas-tests": {
+      "imports": []
+    },
+    "gmpy2": {
+      "imports": [
+        "gmpy2"
+      ]
+    },
+    "google-crc32c": {
+      "imports": [
+        "google_crc32c"
+      ]
+    },
+    "gsw": {
+      "imports": [
+        "gsw"
+      ]
+    },
+    "gsw-tests": {
+      "imports": []
+    },
+    "h11": {
+      "imports": [
+        "h11"
+      ]
+    },
+    "h11-tests": {
+      "imports": []
+    },
+    "h3": {
+      "imports": [
+        "h3"
+      ]
+    },
+    "h5py": {
+      "imports": [
+        "h5py"
+      ]
+    },
+    "h5py-tests": {
+      "imports": []
+    },
+    "hashlib": {
+      "imports": [
+        "_hashlib"
+      ]
+    },
+    "healpy": {
+      "imports": [
+        "healpy"
+      ]
+    },
+    "healpy-tests": {
+      "imports": []
+    },
+    "highspy": {
+      "imports": [
+        "highspy"
+      ]
+    },
+    "html5lib": {
+      "imports": [
+        "html5lib"
+      ]
+    },
+    "httpcore": {
+      "imports": [
+        "httpcore"
+      ]
+    },
+    "httpx": {
+      "imports": [
+        "httpx"
+      ]
+    },
+    "idna": {
+      "imports": [
+        "idna"
+      ]
+    },
+    "igraph": {
+      "imports": [
+        "igraph"
+      ]
+    },
+    "imageio": {
+      "imports": [
+        "imageio"
+      ]
+    },
+    "imgui-bundle": {
+      "imports": [
+        "imgui_bundle"
+      ]
+    },
+    "imgui-bundle-tests": {
+      "imports": []
+    },
+    "iminuit": {
+      "imports": [
+        "iminuit"
+      ]
+    },
+    "iniconfig": {
+      "imports": [
+        "iniconfig"
+      ]
+    },
+    "inspice": {
+      "imports": [
+        "InSpice"
+      ]
+    },
+    "ipython": {
+      "imports": [
+        "IPython"
+      ]
+    },
+    "ipython-tests": {
+      "imports": []
+    },
+    "jedi": {
+      "imports": [
+        "jedi"
+      ]
+    },
+    "jedi-tests": {
+      "imports": []
+    },
+    "jinja2": {
+      "imports": [
+        "jinja2"
+      ]
+    },
+    "jiter": {
+      "imports": [
+        "jiter"
+      ]
+    },
+    "joblib": {
+      "imports": [
+        "joblib"
+      ]
+    },
+    "joblib-tests": {
+      "imports": []
+    },
+    "jsonpatch": {
+      "imports": [
+        "jsonpatch"
+      ]
+    },
+    "jsonpointer": {
+      "imports": [
+        "jsonpointer"
+      ]
+    },
+    "jsonschema": {
+      "imports": [
+        "jsonschema"
+      ]
+    },
+    "jsonschema-specifications": {
+      "imports": [
+        "jsonschema_specifications"
+      ]
+    },
+    "jsonschema-specifications-tests": {
+      "imports": []
+    },
+    "jsonschema-tests": {
+      "imports": []
+    },
+    "kiwisolver": {
+      "imports": [
+        "kiwisolver"
+      ]
+    },
+    "lakers-python": {
+      "imports": [
+        "lakers"
+      ]
+    },
+    "lazy-loader": {
+      "imports": [
+        "lazy_loader"
+      ]
+    },
+    "lazy-loader-tests": {
+      "imports": []
+    },
+    "lazy-object-proxy": {
+      "imports": [
+        "lazy_object_proxy"
+      ]
+    },
+    "libcrc32c": {
+      "imports": []
+    },
+    "libcst": {
+      "imports": [
+        "libcst"
+      ]
+    },
+    "libcst-tests": {
+      "imports": []
+    },
+    "libgdal": {
+      "imports": []
+    },
+    "libgeos": {
+      "imports": []
+    },
+    "libhdf5": {
+      "imports": []
+    },
+    "libheif": {
+      "imports": []
+    },
+    "libmagic": {
+      "imports": []
+    },
+    "libngspice": {
+      "imports": []
+    },
+    "libopenblas": {
+      "imports": []
+    },
+    "libopenssl": {
+      "imports": []
+    },
+    "libproj": {
+      "imports": []
+    },
+    "libsuitesparse": {
+      "imports": []
+    },
+    "libtaglib": {
+      "imports": []
+    },
+    "lightgbm": {
+      "imports": [
+        "lightgbm"
+      ]
+    },
+    "logbook": {
+      "imports": [
+        "logbook"
+      ]
+    },
+    "lxml": {
+      "imports": [
+        "lxml"
+      ]
+    },
+    "lz4": {
+      "imports": [
+        "lz4"
+      ]
+    },
+    "lzma": {
+      "imports": [
+        "lzma",
+        "_lzma"
+      ]
+    },
+    "markupsafe": {
+      "imports": [
+        "markupsafe"
+      ]
+    },
+    "matplotlib": {
+      "imports": [
+        "pylab",
+        "mpl_toolkits",
+        "matplotlib"
+      ]
+    },
+    "matplotlib-inline": {
+      "imports": [
+        "matplotlib-inline"
+      ]
+    },
+    "matplotlib-tests": {
+      "imports": []
+    },
+    "memory-allocator": {
+      "imports": [
+        "memory_allocator"
+      ]
+    },
+    "micropip": {
+      "imports": [
+        "micropip"
+      ]
+    },
+    "ml-dtypes": {
+      "imports": [
+        "ml_dtypes"
+      ]
+    },
+    "mmh3": {
+      "imports": [
+        "mmh3"
+      ]
+    },
+    "more-itertools": {
+      "imports": [
+        "more_itertools"
+      ]
+    },
+    "mpmath": {
+      "imports": [
+        "mpmath"
+      ]
+    },
+    "mpmath-tests": {
+      "imports": []
+    },
+    "msgpack": {
+      "imports": [
+        "msgpack"
+      ]
+    },
+    "msgspec": {
+      "imports": [
+        "msgspec"
+      ]
+    },
+    "msprime": {
+      "imports": [
+        "msprime"
+      ]
+    },
+    "multidict": {
+      "imports": [
+        "multidict"
+      ]
+    },
+    "munch": {
+      "imports": [
+        "munch"
+      ]
+    },
+    "mypy": {
+      "imports": [
+        "mypyc",
+        "mypy"
+      ]
+    },
+    "mypy-tests": {
+      "imports": []
+    },
+    "narwhals": {
+      "imports": [
+        "narwhals"
+      ]
+    },
+    "ndindex": {
+      "imports": [
+        "ndindex"
+      ]
+    },
+    "ndindex-tests": {
+      "imports": []
+    },
+    "netcdf4": {
+      "imports": [
+        "netCDF4"
+      ]
+    },
+    "networkx": {
+      "imports": [
+        "networkx"
+      ]
+    },
+    "networkx-tests": {
+      "imports": []
+    },
+    "newick": {
+      "imports": [
+        "newick"
+      ]
+    },
+    "nh3": {
+      "imports": [
+        "nh3"
+      ]
+    },
+    "nlopt": {
+      "imports": [
+        "nlopt"
+      ]
+    },
+    "nltk": {
+      "imports": [
+        "nltk"
+      ]
+    },
+    "nltk-tests": {
+      "imports": []
+    },
+    "numcodecs": {
+      "imports": [
+        "numcodecs"
+      ]
+    },
+    "numcodecs-tests": {
+      "imports": []
+    },
+    "numpy": {
+      "imports": [
+        "numpy"
+      ]
+    },
+    "numpy-tests": {
+      "imports": [
+        "numpy-tests"
+      ]
+    },
+    "openai": {
+      "imports": [
+        "openai"
+      ]
+    },
+    "opencv-python": {
+      "imports": [
+        "cv2"
+      ]
+    },
+    "optlang": {
+      "imports": [
+        "optlang"
+      ]
+    },
+    "optlang-tests": {
+      "imports": []
+    },
+    "orjson": {
+      "imports": [
+        "orjson"
+      ]
+    },
+    "packaging": {
+      "imports": [
+        "packaging"
+      ]
+    },
+    "pandas": {
+      "imports": [
+        "pandas"
+      ]
+    },
+    "pandas-tests": {
+      "imports": []
+    },
+    "parso": {
+      "imports": [
+        "parso"
+      ]
+    },
+    "patsy": {
+      "imports": [
+        "patsy"
+      ]
+    },
+    "patsy-tests": {
+      "imports": []
+    },
+    "pcodec": {
+      "imports": [
+        "pcodec"
+      ]
+    },
+    "peewee": {
+      "imports": [
+        "peewee"
+      ]
+    },
+    "peewee-tests": {
+      "imports": []
+    },
+    "phispy": {
+      "imports": [
+        "PhiSpyModules",
+        "PhiSpyRepeatFinder"
+      ]
+    },
+    "pi-heif": {
+      "imports": [
+        "pi_heif"
+      ]
+    },
+    "pillow": {
+      "imports": [
+        "PIL"
+      ]
+    },
+    "pillow-heif": {
+      "imports": [
+        "pillow_heif"
+      ]
+    },
+    "pkgconfig": {
+      "imports": [
+        "pkgconfig"
+      ]
+    },
+    "platformdirs": {
+      "imports": [
+        "platformdirs"
+      ]
+    },
+    "pluggy": {
+      "imports": [
+        "pluggy"
+      ]
+    },
+    "ply": {
+      "imports": [
+        "ply"
+      ]
+    },
+    "pplpy": {
+      "imports": [
+        "ppl"
+      ]
+    },
+    "primecountpy": {
+      "imports": [
+        "primecountpy"
+      ]
+    },
+    "prompt-toolkit": {
+      "imports": [
+        "prompt_toolkit"
+      ]
+    },
+    "propcache": {
+      "imports": [
+        "propcache"
+      ]
+    },
+    "protobuf": {
+      "imports": [
+        "google"
+      ]
+    },
+    "pure-eval": {
+      "imports": [
+        "pure_eval"
+      ]
+    },
+    "py": {
+      "imports": [
+        "py"
+      ]
+    },
+    "pyarrow": {
+      "imports": [
+        "pyarrow"
+      ]
+    },
+    "pycdfpp": {
+      "imports": [
+        "pycdfpp"
+      ]
+    },
+    "pyclipper": {
+      "imports": [
+        "pyclipper"
+      ]
+    },
+    "pycparser": {
+      "imports": [
+        "pycparser"
+      ]
+    },
+    "pycryptodome": {
+      "imports": [
+        "Crypto"
+      ]
+    },
+    "pycryptodome-tests": {
+      "imports": []
+    },
+    "pydantic": {
+      "imports": [
+        "pydantic"
+      ]
+    },
+    "pydantic-core": {
+      "imports": [
+        "pydantic_core"
+      ]
+    },
+    "pydecimal": {
+      "imports": [
+        "_pydecimal"
+      ]
+    },
+    "pydoc-data": {
+      "imports": [
+        "pydoc_data"
+      ]
+    },
+    "pyerfa": {
+      "imports": [
+        "erfa"
+      ]
+    },
+    "pyerfa-tests": {
+      "imports": []
+    },
+    "pygame-ce": {
+      "imports": [
+        "pygame"
+      ]
+    },
+    "pygments": {
+      "imports": [
+        "pygments"
+      ]
+    },
+    "pyheif": {
+      "imports": [
+        "pyheif"
+      ]
+    },
+    "pyiceberg": {
+      "imports": [
+        "pyiceberg"
+      ]
+    },
+    "pyinstrument": {
+      "imports": [
+        "pyinstrument"
+      ]
+    },
+    "pylimer-tools": {
+      "imports": [
+        "pylimer_tools"
+      ]
+    },
+    "pymupdf": {
+      "imports": [
+        "pymupdf",
+        "fitz"
+      ]
+    },
+    "pynacl": {
+      "imports": [
+        "nacl"
+      ]
+    },
+    "pyodide-http": {
+      "imports": [
+        "pyodide_http"
+      ]
+    },
+    "pyodide-unix-timezones": {
+      "imports": [
+        "unix_timezones"
+      ]
+    },
+    "pyparsing": {
+      "imports": [
+        "pyparsing"
+      ]
+    },
+    "pyproj": {
+      "imports": [
+        "pyproj"
+      ]
+    },
+    "pyroaring": {
+      "imports": [
+        "pyroaring"
+      ]
+    },
+    "pyrodigal": {
+      "imports": [
+        "pyrodigal"
+      ]
+    },
+    "pyrodigal-tests": {
+      "imports": []
+    },
+    "pyrsistent": {
+      "imports": [
+        "_pyrsistent_version",
+        "pyrsistent"
+      ]
+    },
+    "pysam": {
+      "imports": [
+        "pysam"
+      ]
+    },
+    "pyshp": {
+      "imports": [
+        "shapefile"
+      ]
+    },
+    "pytaglib": {
+      "imports": [
+        "taglib"
+      ]
+    },
+    "pytest": {
+      "imports": [
+        "_pytest",
+        "pytest"
+      ]
+    },
+    "pytest-asyncio": {
+      "imports": [
+        "pytest_asyncio"
+      ]
+    },
+    "pytest-benchmark": {
+      "imports": [
+        "pytest_benchmark"
+      ]
+    },
+    "pytest-httpx": {
+      "imports": [
+        "pytest_httpx"
+      ]
+    },
+    "python-calamine": {
+      "imports": [
+        "python_calamine"
+      ]
+    },
+    "python-dateutil": {
+      "imports": [
+        "dateutil"
+      ]
+    },
+    "python-flint": {
+      "imports": [
+        "flint"
+      ]
+    },
+    "python-flirt": {
+      "imports": [
+        "flirt"
+      ]
+    },
+    "python-magic": {
+      "imports": [
+        "magic"
+      ]
+    },
+    "python-sat": {
+      "imports": [
+        "pysat"
+      ]
+    },
+    "python-solvespace": {
+      "imports": [
+        "python_solvespace"
+      ]
+    },
+    "pytz": {
+      "imports": [
+        "pytz"
+      ]
+    },
+    "pywavelets": {
+      "imports": [
+        "pywt"
+      ]
+    },
+    "pywavelets-tests": {
+      "imports": []
+    },
+    "pyxirr": {
+      "imports": [
+        "pyxirr"
+      ]
+    },
+    "pyyaml": {
+      "imports": [
+        "_yaml",
+        "yaml"
+      ]
+    },
+    "rasterio": {
+      "imports": [
+        "rasterio"
+      ]
+    },
+    "rateslib": {
+      "imports": [
+        "rateslib"
+      ]
+    },
+    "rebound": {
+      "imports": [
+        "rebound"
+      ]
+    },
+    "reboundx": {
+      "imports": [
+        "reboundx"
+      ]
+    },
+    "referencing": {
+      "imports": [
+        "referencing"
+      ]
+    },
+    "referencing-tests": {
+      "imports": []
+    },
+    "regex": {
+      "imports": [
+        "regex"
+      ]
+    },
+    "regex-tests": {
+      "imports": []
+    },
+    "requests": {
+      "imports": [
+        "requests"
+      ]
+    },
+    "retrying": {
+      "imports": [
+        "retrying"
+      ]
+    },
+    "rich": {
+      "imports": [
+        "rich"
+      ]
+    },
+    "river": {
+      "imports": [
+        "river"
+      ]
+    },
+    "river-tests": {
+      "imports": []
+    },
+    "robotraconteur": {
+      "imports": [
+        "RobotRaconteur"
+      ]
+    },
+    "rpds-py": {
+      "imports": [
+        "rpds"
+      ]
+    },
+    "ruamel-yaml": {
+      "imports": [
+        "ruamel"
+      ]
+    },
+    "rustworkx": {
+      "imports": [
+        "rustworkx"
+      ]
+    },
+    "scikit-image": {
+      "imports": [
+        "skimage"
+      ]
+    },
+    "scikit-image-tests": {
+      "imports": []
+    },
+    "scikit-learn": {
+      "imports": [
+        "sklearn"
+      ]
+    },
+    "scikit-learn-tests": {
+      "imports": []
+    },
+    "scipy": {
+      "imports": [
+        "scipy"
+      ]
+    },
+    "scipy-tests": {
+      "imports": []
+    },
+    "screed": {
+      "imports": [
+        "bigtests",
+        "screed"
+      ]
+    },
+    "screed-tests": {
+      "imports": []
+    },
+    "setuptools": {
+      "imports": [
+        "_distutils_hack",
+        "pkg_resources",
+        "setuptools"
+      ]
+    },
+    "setuptools-tests": {
+      "imports": []
+    },
+    "shapely": {
+      "imports": [
+        "shapely"
+      ]
+    },
+    "shapely-tests": {
+      "imports": []
+    },
+    "simplejson": {
+      "imports": [
+        "simplejson"
+      ]
+    },
+    "simplejson-tests": {
+      "imports": []
+    },
+    "sisl": {
+      "imports": [
+        "sisl_toolbox",
+        "sisl"
+      ]
+    },
+    "sisl-tests": {
+      "imports": []
+    },
+    "six": {
+      "imports": [
+        "six"
+      ]
+    },
+    "smart-open": {
+      "imports": [
+        "smart_open"
+      ]
+    },
+    "sniffio": {
+      "imports": [
+        "sniffio"
+      ]
+    },
+    "sniffio-tests": {
+      "imports": []
+    },
+    "sortedcontainers": {
+      "imports": [
+        "sortedcontainers"
+      ]
+    },
+    "soundfile": {
+      "imports": [
+        "soundfile"
+      ]
+    },
+    "soupsieve": {
+      "imports": [
+        "soupsieve"
+      ]
+    },
+    "sourmash": {
+      "imports": [
+        "sourmash"
+      ]
+    },
+    "soxr": {
+      "imports": [
+        "soxr"
+      ]
+    },
+    "sparseqr": {
+      "imports": [
+        "sparseqr"
+      ]
+    },
+    "sqlalchemy": {
+      "imports": [
+        "sqlalchemy"
+      ]
+    },
+    "sqlalchemy-tests": {
+      "imports": []
+    },
+    "sqlite3": {
+      "imports": [
+        "sqlite3",
+        "_sqlite3"
+      ]
+    },
+    "ssl": {
+      "imports": [
+        "ssl",
+        "_ssl"
+      ]
+    },
+    "stack-data": {
+      "imports": [
+        "stack_data"
+      ]
+    },
+    "starlette": {
+      "imports": [
+        "starlette"
+      ]
+    },
+    "statsmodels": {
+      "imports": [
+        "statsmodels"
+      ]
+    },
+    "strictyaml": {
+      "imports": [
+        "strictyaml"
+      ]
+    },
+    "svgwrite": {
+      "imports": [
+        "svgwrite"
+      ]
+    },
+    "swiglpk": {
+      "imports": [
+        "swiglpk"
+      ]
+    },
+    "sympy": {
+      "imports": [
+        "isympy",
+        "sympy"
+      ]
+    },
+    "sympy-tests": {
+      "imports": []
+    },
+    "tblib": {
+      "imports": [
+        "tblib"
+      ]
+    },
+    "termcolor": {
+      "imports": [
+        "termcolor"
+      ]
+    },
+    "test": {
+      "imports": [
+        "test"
+      ]
+    },
+    "texttable": {
+      "imports": [
+        "texttable"
+      ]
+    },
+    "texture2ddecoder": {
+      "imports": [
+        "texture2ddecoder"
+      ]
+    },
+    "threadpoolctl": {
+      "imports": [
+        "threadpoolctl"
+      ]
+    },
+    "tiktoken": {
+      "imports": [
+        "tiktoken",
+        "tiktoken_ext"
+      ]
+    },
+    "tomli": {
+      "imports": [
+        "tomli"
+      ]
+    },
+    "tomli-w": {
+      "imports": [
+        "tomli_w"
+      ]
+    },
+    "toolz": {
+      "imports": [
+        "tlz",
+        "toolz"
+      ]
+    },
+    "toolz-tests": {
+      "imports": []
+    },
+    "tqdm": {
+      "imports": [
+        "tqdm"
+      ]
+    },
+    "traitlets": {
+      "imports": [
+        "traitlets"
+      ]
+    },
+    "traitlets-tests": {
+      "imports": []
+    },
+    "traits": {
+      "imports": [
+        "traits"
+      ]
+    },
+    "traits-tests": {
+      "imports": []
+    },
+    "tree-sitter": {
+      "imports": [
+        "tree_sitter"
+      ]
+    },
+    "tree-sitter-go": {
+      "imports": [
+        "tree_sitter_go"
+      ]
+    },
+    "tree-sitter-java": {
+      "imports": [
+        "tree_sitter_java"
+      ]
+    },
+    "tree-sitter-python": {
+      "imports": [
+        "tree_sitter_python"
+      ]
+    },
+    "tskit": {
+      "imports": [
+        "tskit"
+      ]
+    },
+    "typing-extensions": {
+      "imports": [
+        "typing_extensions"
+      ]
+    },
+    "typing-inspection": {
+      "imports": [
+        "typing_inspection"
+      ]
+    },
+    "tzdata": {
+      "imports": [
+        "tzdata"
+      ]
+    },
+    "ujson": {
+      "imports": [
+        "ujson"
+      ]
+    },
+    "uncertainties": {
+      "imports": [
+        "uncertainties"
+      ]
+    },
+    "unyt": {
+      "imports": [
+        "unyt"
+      ]
+    },
+    "unyt-tests": {
+      "imports": []
+    },
+    "urllib3": {
+      "imports": [
+        "urllib3"
+      ]
+    },
+    "vega-datasets": {
+      "imports": [
+        "vega_datasets"
+      ]
+    },
+    "vega-datasets-tests": {
+      "imports": []
+    },
+    "vrplib": {
+      "imports": [
+        "vrplib"
+      ]
+    },
+    "wcwidth": {
+      "imports": [
+        "wcwidth"
+      ]
+    },
+    "webencodings": {
+      "imports": [
+        "webencodings"
+      ]
+    },
+    "wordcloud": {
+      "imports": [
+        "wordcloud"
+      ]
+    },
+    "wrapt": {
+      "imports": [
+        "wrapt"
+      ]
+    },
+    "xarray": {
+      "imports": [
+        "xarray"
+      ]
+    },
+    "xarray-tests": {
+      "imports": []
+    },
+    "xgboost": {
+      "imports": [
+        "xgboost"
+      ]
+    },
+    "xlrd": {
+      "imports": [
+        "xlrd"
+      ]
+    },
+    "xxhash": {
+      "imports": [
+        "xxhash"
+      ]
+    },
+    "xyzservices": {
+      "imports": [
+        "xyzservices"
+      ]
+    },
+    "xyzservices-tests": {
+      "imports": []
+    },
+    "yarl": {
+      "imports": [
+        "yarl"
+      ]
+    },
+    "yt": {
+      "imports": [
+        "yt"
+      ]
+    },
+    "zengl": {
+      "imports": [
+        "zengl",
+        "_zengl"
+      ]
+    },
+    "zfpy": {
+      "imports": [
+        "zfpy"
+      ]
+    },
+    "zstandard": {
+      "imports": [
+        "zstandard"
+      ]
+    }
+  }
+}
