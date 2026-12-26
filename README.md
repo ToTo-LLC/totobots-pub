@@ -87,6 +87,10 @@ environments. Do **not** introduce:
 - `subprocess` or `multiprocessing`
 - Hardcoded HTTP clients (`requests`, `httpx`, `urllib3`)
 
+`tests/test_import_safety.py` enforces an allowlist of portable stdlib modules
+plus `yaml` (cross-checked against `pyyaml` in `pyproject.toml`) over all
+package sources, including static `importlib.import_module` / `__import__` calls.
+
 Future locking uses atomic lockfiles or optimistic concurrency checks. External
 fetches use pluggable fetcher callables supplied by the host environment.
 
