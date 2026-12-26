@@ -45,14 +45,39 @@ totobots --version
 totobots doctor
 totobots doctor --json
 totobots doctor --path /tmp
+totobots scan
+totobots scan path/to/partner/code --json
 # or:
 python -m totobots_pub doctor --json
 ```
 
+### Scanning partner code for Pyodide compatibility
+
+Use the built-in scanner before shipping generator output or partner modules into
+Linux CPython / Pyodide sandboxes:
+
+```bash
+totobots scan                 # scan cwd; write .totobots-compatible.tmp on pass
+totobots scan ./src --no-marker
+```
+
+```python
+from totobots_pub import assert_totobots_compatible, scan_totobots_compatibility
+
+report = scan_totobots_compatibility(".")
+assert_totobots_compatible("./partner_pkg")  # raises CompatibilityError on findings
+```
+
+A successful `totobots scan` inside a git repo writes `.totobots-compatible.tmp`
+(git HEAD + scan metadata). Importing `totobots_pub` emits a one-time
+`UserWarning` when that marker is missing or stale for the current HEAD (silence
+with `TOTOBOTS_SKIP_COMPAT_CHECK=1`).
+
 ## Roadmap of Enhancements
 
 1. **v0.1 — Foundation, Agent-Recoverable Errors & Diagnostics** *(current)*
-   Packaging, Pyodide-safe env probe, verbose structured errors, thin CLI.
+   Packaging, Pyodide-safe env probe, verbose structured errors, thin CLI,
+   and developer compatibility scanner.
 2. **v0.2 — Persistence Bootstrap, Consistency & Crude Semaphore**
    YAML-backed human-readable persistence, schema/version bootstrap, integrity
    checks, atomic lockfile / optimistic concurrency without `fcntl`.
@@ -87,16 +112,16 @@ environments. Do **not** introduce:
 - `subprocess` or `multiprocessing`
 - Hardcoded HTTP clients (`requests`, `httpx`, `urllib3`)
 
-Sanity checks keep the contract enforceable:
+Sanity checks keep the contract enforceable via `totobots_pub.scanner`
+(dogfooded by `tests/`):
 
-- `tests/test_import_safety.py` builds a dynamic portable stdlib allowlist as
-  `sys.stdlib_module_names - PYODIDE_UNSUPPORTED_STDLIB`, allows internal
-  `totobots_pub` imports, and requires approved third-party distributions
-  (`pyyaml` → `yaml`) to match both `pyproject.toml` and the pinned Pyodide
-  package snapshot in `tests/data/pyodide_manifest.json`.
-- `tests/test_coding_practices.py` AST-scans library sources for process
-  escapes (`os.system` / `os.exec*` / …), dynamic `eval`/`exec`/`compile`,
-  raw `Exception`/`RuntimeError`, and thread/process pool primitives.
+- Dynamic portable stdlib allowlist: `sys.stdlib_module_names -
+  PYODIDE_UNSUPPORTED_STDLIB`, plus local modules and (by default) imports
+  prebuilt in the pinned Pyodide `0.29.5` manifest shipped as package data.
+- Library self-tests tighten third-party imports to `yaml` and enable
+  `check_raw_exceptions=True`.
+- Forbidden-practice AST scan: `os` process escapes, `eval`/`exec`/`compile`,
+  thread/process pools, and (when enabled) raw `Exception`/`RuntimeError`.
 
 Future locking uses atomic lockfiles or optimistic concurrency checks. External
 fetches use pluggable fetcher callables supplied by the host environment.

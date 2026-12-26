@@ -39,7 +39,7 @@ Changelog = "https://github.com/ToTo-LLC/totobots-pub/blob/main/CHANGELOG.md"
 where = ["src"]
 
 [tool.setuptools.package-data]
-totobots_pub = ["py.typed"]
+totobots_pub = ["py.typed", "data/pyodide_manifest.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

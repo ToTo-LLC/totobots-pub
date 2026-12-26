@@ -80,3 +80,9 @@ class ConfigurationError(TotobotsError):
     """Raised when runtime configuration is missing or invalid."""
 
     code = "configuration_error"
+
+
+class CompatibilityError(TotobotsError):
+    """Raised when a Pyodide/sandbox compatibility scan reports findings."""
+
+    code = "compatibility_error"

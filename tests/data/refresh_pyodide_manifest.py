@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Refresh the compact pinned Pyodide package manifest used by import-safety tests.
+"""Refresh the compact pinned Pyodide package manifest shipped with totobots-pub.
 
 Usage:
     python tests/data/refresh_pyodide_manifest.py
-    TOTOBOTS_REFRESH_PYODIDE_MANIFEST=1 pytest tests/test_import_safety.py
+    TOTOBOTS_REFRESH_PYODIDE_MANIFEST=1 pytest
 
-Normal offline ``pytest`` reads the committed snapshot and does not hit the network.
+Normal offline ``pytest`` reads the committed package-data snapshot and does not
+hit the network.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from pathlib import Path
 
 PYODIDE_VERSION = "0.29.5"
 SOURCE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/pyodide-lock.json"
-MANIFEST_PATH = Path(__file__).with_name("pyodide_manifest.json")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+MANIFEST_PATH = REPO_ROOT / "src" / "totobots_pub" / "data" / "pyodide_manifest.json"
 
 
 def refresh_manifest(*, path: Path = MANIFEST_PATH, url: str = SOURCE_URL) -> Path:
@@ -39,6 +41,7 @@ def refresh_manifest(*, path: Path = MANIFEST_PATH, url: str = SOURCE_URL) -> Pa
             if isinstance(meta, dict)
         },
     }
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(compact, indent=2) + "\n", encoding="utf-8")
     return path
 

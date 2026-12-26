@@ -60,3 +60,4 @@ def test_help_when_no_command(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 0
     out = capsys.readouterr().out
     assert "doctor" in out
+    assert "scan" in out

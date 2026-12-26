@@ -224,3 +224,6 @@ __marimo__/
 
 # Local working/temporary files
 volatile/
+
+# totobots-pub compatibility scan marker (local developer cache)
+.totobots-compatible.tmp
