@@ -93,6 +93,8 @@ with `TOTOBOTS_SKIP_COMPAT_CHECK=1`).
    `skills/` guides for automatic code generators, end-to-end examples, and a
    WASM/Pyodide test harness.
 
+Early design brainstorm for the case FSM / fleet (half-baked draft): [docs/design/case-fsm-notes.md](docs/design/case-fsm-notes.md)
+
 ## Dependency Strategy
 
 ### Why `py3-none-any` + stdlib-first + PyYAML only
