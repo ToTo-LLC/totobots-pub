@@ -5,7 +5,8 @@
 > Many points below are leanings, not decisions. Items marked **Decided** were explicitly
 > agreed; everything else is open. Re-read with fresh eyes before writing code.
 > Updated 2026-12-31 with §7 (reclassify) and §8 (bulk remote operations / async op batch)
-> and §9 (FSMCasePool / SQLite pool, assets, model versions).
+> and §9 (FSMCasePool / SQLite pool, assets, model versions) and §10 (agent at the core:
+> asks, run/agenda loop, CLI).
 
 ## Goal
 
@@ -315,7 +316,7 @@ as stand-alone files.
 
 1. YAML readability is lost for the working store. Offer `totobots pool dump --yaml` / `load`
    for inspection and git snapshots, and YAML as the stand-alone case export format. YAML
-   remains the human-facing format; SQLite is the working store.
+   remains the human-facing format; SQLite is the working store. *(Superseded 2026-12-31 by §10: YAML dropped for this family.)*
 2. Journal mode: default `journal_mode=DELETE`; WAL needs shared memory + real file locks
    (fails on Pyodide's in-memory FS and network filesystems), so only allow it on local
    CPython disks.
@@ -394,6 +395,145 @@ Many agents will create a new `pool.db` for a run, run to completion, then aband
 Keep that path cheap: `FSMCasePool.create(path)` with minimal setup and no maintenance logic
 loaded; consider `":memory:"` for runs that never need a file.
 
+## 10. The agent at the core — asks, the run/agenda loop, and the CLI (Leading design)
+
+Added 2026-12-31 from thought experiment **R01** (below).
+
+### The mindset inversion (Decided)
+
+In `FolderBackedCase`, deterministic Python is the core of the system and LLM activity (if
+any) is invoked underneath a function. In `FSMCasePool`, **the LLM / agentic harness is the
+core**, and the FSM classes exist to help it **reliably enforce consistency** in its actions
+and behaviors: remember where each item stands, say what is expected next, and refuse bad
+input. A critical job of an `FSMCase` is therefore to **communicate expectations in a
+human/LLM-friendly format** — much less detailed than an LLM prompt, but conceptually similar.
+
+### YAML dropped for this family (Decided)
+
+The pool is SQLite + JSON property bags. Humans will rarely consume it, and forcing it into
+YAML costs more than the poor readability it would buy. (YAML remains the preference
+elsewhere in the library.) `inspect` / `agenda` output is the human-friendly view. This
+supersedes the YAML dump/export suggestions in §9.
+
+### Asks — declared expectations of the agent
+
+- Each waiting state declares one or more named **asks**: a short statement of what is
+  needed, an answer type, and optional context assets, e.g.
+  `Ask("Overall sentiment of the email body", Choice([...]), context=["body"])`.
+- **Simple answer types** (Decided: often plenty): `Choice` (explicit multiple-choice when the
+  list is finite and reasonably sized), `Text`, `Number`, `Bool`, `Date`.
+- **Rich answers via pydantic — accepted, not required** (leaning): any class exposing
+  `model_json_schema()` / `model_validate()` works; pydantic's native examples
+  (`Field(examples=…)`, `json_schema_extra`) render straight to the agent. Optional extra
+  `totobots-pub[pydantic]`; pools that don't need it never import it. (Pydantic is prebuilt in
+  Pyodide but `pydantic-core` is a compiled, multi-MB, slow-to-import wheel, so it must stay
+  optional to honor the dependency strategy.)
+- Asks live in Python next to the states they belong to (like assets), so chain notation stays
+  purely about flow and Mermaid-convertible.
+
+### Answers and `@ANSWERED` / `@ANSWER` (Decided direction)
+
+- **Answering is not a transition.** `pool.submit_answers({case_id: {...}})` validates each
+  answer against its ask and writes it into the property bag under the ask's name; it never
+  moves state (keeps `trigger()` the single way to transition).
+- Exits from waiting states are **auto** edges guarded by answers:
+  `awaiting_triage -- triaged [@ANSWERED(sentiment, category)] --> triaged`, and choice answers
+  can route: `-- route_invoice [@ANSWER(category=invoice)] --> invoice_flow`.
+- Rationale: one state often has several independent asks answered in separate batched passes;
+  separating answering from advancing makes batching natural and resumable.
+- `trigger(event, ctx=…)` still works for one-offs; a missing/invalid required answer moves
+  nothing and the result spells out what is expected (rendered ask, choices, example).
+- Symmetry with §8: agent asks and async ops are the same idea — a case waiting on someone
+  outside the FSM to fulfill a declared need, satisfied by persisted data, exit guarded until
+  it arrives. Possibly one shared pending-needs mechanism, guard family and status view.
+
+### The overarching loop: run → agenda (Decided)
+
+- `agenda = pool.run()` pursues auto steps, then answers **"What are you asking of me, the
+  agent?"**: asks grouped by ask and state, pending async ops, failed/stuck cases, counts by
+  state.
+- `agenda.render()` is a compact LLM-readable view; `agenda.batch("sentiment", limit=5)` gives
+  a ready-to-answer bundle (ask and choices stated once, case ids, context asset pointers, exact
+  JSON reply shape). Submissions accept partial results with per-case errors.
+- The agent repeats run → answer until the agenda is empty.
+- **Fairness / starvation (open, deliberately not designed yet):** do not let one case with a
+  long, slow life of auto transitions monopolize a run. "Run all auto steps to exhaustion" is
+  too simple, and pure round-robin punishes models with fine-grained, fast steps. Idea to
+  explore later: budget each case's turn by elapsed time rather than step count.
+
+### Deep-dive on one case (Decided)
+
+`pool.inspect(case_id)` / `case.explain()` shows: current state, dwell, fail/visit counts;
+model name + version stamp and its chain (Mermaid); journal history (with the model in force at
+each step); every exit from the current state with each guard's current pass/fail and reason
+("blocked: `@ANSWERED(category)` missing"); outstanding asks with schemas/examples; props; assets
+and whether each is trusted in this state. `case.can_trigger(event)` is a dry run that explains
+what would happen. This gives the agent latitude to deal with very strange cases the model's
+author did not anticipate.
+
+### No `force_state()` — recovery stays inside the model (Decided)
+
+We do **not** provide a state override. Instead, recommend a small standard set of recovery
+exits in every model, including abandonment, e.g.
+`* == escalate ==> needs_human` and `* == abandon ==> abandoned --> [*]`. The parser or
+`doctor` can warn when a model lacks them.
+
+### Annotations (Decided)
+
+- `case.annotate(note, attention_states=[…])` journals the agent's observations without
+  changing state.
+- `attention_states`: if provided, the annotation is automatically surfaced to the agent
+  whenever it is asked for something in those states; `'*'` = surfaced with every ask; empty
+  = retrievable only on request (e.g. via `inspect`).
+- Suggestion (open): a `resolved` flag so a handled note stops surfacing.
+
+### CLI as a primary agent interface (Decided direction)
+
+- The CLI may be a better way for agents to work the pool than a dynamic coding session:
+  `totobots pool run`, `agenda`, `batch <ask> --limit N --json`, `answer <file.json>`,
+  `inspect <id>`, `annotate <id> …`.
+- **Default pool file** has a clear, distinct name — leaning `fsm_case_pool.sqlite` (assets in
+  `fsm_case_pool_files/`). The CLI looks for (or creates) it in the **current directory** by
+  default.
+- **Light validation on open:** e.g. SQLite `PRAGMA application_id` set to a totobots constant
+  and `PRAGMA user_version` = our schema version (microseconds to read). More elaborate
+  validation belongs in the separately loaded support modules (doctor / maintenance).
+- Friction found: `run` must import the `FSMCase` code to evaluate guards/actions. Leaning:
+  store each model's module import path in the models table so the CLI can import it from the
+  current directory; read-only commands (`agenda`, `inspect`) work from the DB alone.
+
+### Thought experiment R01 — vendor support inbox (routine usage)
+
+Scenario: an agent batch-processes new emails in a vendor support inbox (vendor invoices and
+purchase-order inquiries). A scanner detects new emails; each goes through inspection,
+classification, actioning, and marking complete; attachments may need parsing. A
+`NewEmailCase` encodes the workflow, which mixes systematic Python steps and agentic steps
+(e.g. sentiment, primary subject).
+
+Mapping: intake via `pool.add_if_absent(NewEmailCase, key=message_id, …)`; body and
+`attachments/*` as assets; code steps as auto edges; agentic steps as asks; reclassify into
+`InvoiceEmailCase` / `POInquiryCase` after classification (classifier front-door); side effects
+(move/label email, post to ERP, draft reply) via the outbox with idempotency keys.
+
+Friction points found:
+
+1. Agent input needed a first-class home → **asks** (above).
+2. The agent wants to work in batches → `agenda.batch()` / `submit_answers()`.
+3. The usage rhythm needs a driver → **run → agenda** loop.
+4. Dedupe vs throwaway pools: if the pool is deleted after the run, "already processed" memory
+   goes with it — the mailbox (label/folder) must be the source of truth, or the scenario
+   needs a persistent pool. Document the choice.
+5. Variable attachments (one email, three invoices): loop over the glob, or child cases. No
+   parent/child concept yet — open question, first surfaced here.
+6. Context size: point to asset paths rather than inlining large bodies/attachment text.
+7. Poison inputs: retry via `@FAIL<3`, then divert to `needs_human`; the loop must keep going
+   around them.
+8. Resumability across agent turns/context limits favors persistent pools for long jobs.
+
+Other scenarios queued: R02 crash mid-run; R03 model upgrade mid-campaign; R04 fan-out across
+sub-agents; R05 Pyodide copy-in/copy-out; R06 human approval spanning days; R07 reprocessing
+after a classification bug.
+
 ## Open questions / to revisit
 
 - Exact grammar subset and its error messages (agent-recoverable).
@@ -409,3 +549,7 @@ loaded; consider `":memory:"` for runs that never need a file.
 - Pool: exact schema, JSON function availability in Pyodide's SQLite, shard export format (`.db` + files bundle?).
 - Assets: loader conventions for common document types; how the opt-in entry-check diagnostic mode is switched on.
 - Model versions: normalization rules for `def_hash`; whether module hash is optional strict identity.
+- Fairness/starvation policy for `pool.run()` (time-budgeted turns?).
+- Parent/child cases (e.g. one email with several invoices).
+- Whether agent asks and async ops share one pending-needs mechanism.
+- Final default pool filename and CLI command set.
