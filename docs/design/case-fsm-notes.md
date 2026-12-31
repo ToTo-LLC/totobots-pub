@@ -4,7 +4,8 @@
 > spitball between Dave Foster and the Totobots Pub assistant, then shelved for a few days.
 > Many points below are leanings, not decisions. Items marked **Decided** were explicitly
 > agreed; everything else is open. Re-read with fresh eyes before writing code.
-> Updated 2026-12-31 with §7 (reclassify) and §8 (bulk remote operations / async op batch).
+> Updated 2026-12-31 with §7 (reclassify) and §8 (bulk remote operations / async op batch)
+> and §9 (FSMCasePool / SQLite pool, assets, model versions).
 
 ## Goal
 
@@ -267,6 +268,132 @@ only. Hence: `batch.run()` is natively `async`; a thin `run_sync()` wrapper uses
 agent-recoverable error telling the caller to `await batch.run()`. Everything else stays
 plain sync.
 
+## 9. `FSMCasePool` — a single SQLite pool file (Leading design; details open)
+
+Added 2026-12-31. **Decided — shift of perspective:** `FolderBackedCase` was built for a
+server-resident pool with clients adding and removing cases at will, which drove a lot of
+effort into making every case a purely atomic folder with its own status files (history,
+model type, …). Our expected use is a **straightforward batch processor**: the pool changes
+infrequently and in controlled ways we define, and cases mostly live their whole life in the
+same pool. So the state-machine representation of every case lives primarily in **one
+pool-level SQLite file** (`pool.db`), and code executors can run the whole fleet (mostly) by
+loading that one file. Cases can still be (de)serialized into and out of the pool, potentially
+as stand-alone files.
+
+### Names (Decided, evolving)
+
+- Central object: **`FSMCasePool`**. Objects that live in it derive from a base class
+  **`FSMCase`**. `AssetSpec` keeps its FBC name.
+
+### Why SQLite fits
+
+- `sqlite3` is in the pinned Pyodide 0.29.5 set (shipped as a separately loaded package;
+  most harnesses auto-load it from imports) and is stdlib on CPython — no new dependency.
+- One file = the whole fleet: trivial copy-in/copy-out for sandboxes; a shard export is just
+  "write these rows to a new `.db`".
+- Leases become rows (atomic `UPDATE … WHERE lease_until < now OR lease_owner = ?`) instead
+  of mtime lockfiles.
+- Transactions replace FBC's crash-atomic folder tricks: a transition, its journal row and its
+  outbox op commit together. Reclassify becomes a column update plus a journal row.
+- Fleet queries come for free (cases awaiting async, stuck past `@DWELL`, counts by state).
+
+### Rough schema (open)
+
+- `models(name, def_hash, first_seen, definition_text)` — see model versions below.
+- `cases(id, model_ref, state, version, created_at, entered_at, fail_count, visits,
+  props_json, lease_owner, lease_until)` — each case has a **JSON property bag**; case
+  creators are encouraged to keep object state data there (suggested soft limit ~64 KB per
+  case; larger data goes to asset files).
+- `journal(seq, case_id, ts, model_ref, from_state, event, to_state, kind)` — kind =
+  transition | reclassify | error.
+- `outbox(op_id, case_id, op, args_json, idem_key, status, outcome)` — see §8.
+- **No file index table** (Decided): the case class's asset declarations already say where to
+  look; a missing/invalid file surfaces soon enough as an exception from the loader, which can
+  give better error messages than our pool code would.
+
+### Gotchas to document
+
+1. YAML readability is lost for the working store. Offer `totobots pool dump --yaml` / `load`
+   for inspection and git snapshots, and YAML as the stand-alone case export format. YAML
+   remains the human-facing format; SQLite is the working store.
+2. Journal mode: default `journal_mode=DELETE`; WAL needs shared memory + real file locks
+   (fails on Pyodide's in-memory FS and network filesystems), so only allow it on local
+   CPython disks.
+3. Several sub-agents can share one `pool.db` on a **local** disk with a `busy_timeout`;
+   SQLite locking is unreliable on NFS/SMB. Copy-in/copy-out sandboxes still use shard files +
+   version checks on merge-back.
+4. `json_extract` and friends depend on the SQLite build — verify in CPython and Pyodide
+   before relying on them; treating props as an opaque blob always works.
+5. The pool is a single point of failure: offer `pool.backup()` (SQLite backup API) and an
+   integrity check in `totobots doctor`.
+
+### Files / assets (Decided: first-class, FBC-inspired)
+
+Document processing (PDFs, data files, …) is a major use case, so files get really good
+support — but **no pool-level "derived file" facility** (Decided: not useful enough, and the
+concept is subtler than a generalized notation can capture).
+
+Carry over FBC's **named assets** (`asset_aliases` / `AssetSpec` in
+`totodev-pub/src/totodev_pub/folder_backed_case_support/asset_schema.py`):
+
+```python
+assets = {
+    "invoice": AssetSpec("invoice.pdf", loader=Path, trust_states={"received", "parsed"}),
+    "pages":   AssetSpec("pages/*.png", many=True, loader=Path, trust_states={"split"}),
+}
+```
+
+- `relative_path`: an exact path, or a glob when `many=True` (load returns a list).
+- `loader`: `Path` or any callable (no pydantic dependency).
+- `trust_states`: the states in which the asset is **guaranteed accessible** — attempts to
+  work with it there should not hit "file does not exist / file is invalid" errors.
+- Files live under `pool_files/<case_id>/` next to `pool.db`.
+- **Reads are gated:** `case.load_asset()` raises an agent-recoverable error when the current
+  state is not in `trust_states` (FBC's guidance stands: do not widen `trust_states` just to
+  read an asset inside the step that produces it).
+- **Writes are never gated** (`case.asset_path()`); ungated reads
+  (`case.load_asset_ungated()`) serve read-modify-write work.
+- **Entry check is opt-in, not default** (Decided): FBC loads every asset trusted in a newly
+  entered state to prove it loads. That would perform badly on every transition in our use
+  case, so it is a **development / diagnostic mode** only.
+- **Dropped (Decided): FBC's `keep` concept** and its end-of-life purge. Data cleanup is not
+  something this library addresses.
+- Shard bundles include each case's asset files (possible later "by reference" mode via the
+  fetcher for very large document sets).
+
+### Model versions (Decided)
+
+- The pool's `models` table is the **functional source of truth** for each FSM model.
+- Models are keyed so two cases can share a model **name** yet use different models: the key
+  is `(name, def_hash)`, where `def_hash` is a short hash of the normalized chain definition
+  (not module mtime/size, which change on copy/checkout and on unrelated edits). Module path
+  and module hash may be stored as diagnostic metadata.
+- Versions are labeled with the **datetime the new definition was first detected** (e.g.
+  `InvoiceModel@2026-12-31T16:48Z`), not sequential numbers.
+- When a new model name or changed definition is found at startup, its FSM model is written to
+  `pool.db`; new instances use the newest definition for that name; existing cases stay pinned
+  to the definition they were created under.
+- Most changes will be simple upgrades of an existing model; the FSM changing underneath
+  running cases should be extremely uncommon.
+- **Migration** (`migrate()`, built on reclassify): moves cases on an older definition whose
+  current state exists in the new one, journaling each move; reports the rest.
+- Catch: the DB preserves an old FSM's shape, but guards/actions are code in the current
+  module. When a case is loaded or triggered, verify that the guard/action names its pinned
+  model uses still exist; otherwise raise an agent-recoverable error suggesting migration.
+
+### Lazily loaded support modules (Decided)
+
+- Migration logic and its diagnostics live in a **separate module** (e.g.
+  `totobots_pub.case_migrate`), imported only when needed — many runs never migrate.
+- **`pool_vacuum()`** cleans orphan models, dead case history, etc. at the database level, and
+  also lives in a separate supporting module (e.g. `totobots_pub.case_maintenance`).
+
+### Throwaway pools (Decided: a first-class, extremely common use)
+
+Many agents will create a new `pool.db` for a run, run to completion, then abandon/delete it.
+Keep that path cheap: `FSMCasePool.create(path)` with minimal setup and no maintenance logic
+loaded; consider `":memory:"` for runs that never need a file.
+
 ## Open questions / to revisit
 
 - Exact grammar subset and its error messages (agent-recoverable).
@@ -279,3 +406,6 @@ plain sync.
 - What "minor performance considerations" we might add later without an async API.
 - Reclassify: counter reset semantics; whether to add an "entered by reclassify" marker.
 - Op batch: final name (`OpBatch` vs `Outbox`), op descriptor schema, outbox on-disk format, retry/idempotency policy.
+- Pool: exact schema, JSON function availability in Pyodide's SQLite, shard export format (`.db` + files bundle?).
+- Assets: loader conventions for common document types; how the opt-in entry-check diagnostic mode is switched on.
+- Model versions: normalization rules for `def_hash`; whether module hash is optional strict identity.
