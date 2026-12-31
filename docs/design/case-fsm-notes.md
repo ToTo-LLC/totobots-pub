@@ -544,7 +544,7 @@ Added 2026-12-31.
 (`FolderBackedCase`). Suggested companion line so readers don't infer the FSM no longer
 matters: *the agent is the control plane; the FSM is the guardrail.*
 
-### `FSMCase.advise` — advice in the trigger result
+### `advise_agent` — advice in the trigger result
 
 - `trigger()`'s result object carries `advice: [Advice(level, message, suggested_actions)]`,
   same style as agent-recoverable errors but nothing failed. Levels roughly `info`,
@@ -637,3 +637,88 @@ Friction points (open unless noted):
 - Ask `answerer` field and relayed-answer provenance format.
 - Context fingerprinting on asks to reject stale answers.
 - Clean "end run with cases still waiting" outcome for throwaway pools.
+
+## 12. Crash recovery, checkpoints, and model upgrades (2026-12-31)
+
+> **Status: half-baked brainstorm, not a spec.** Same caveats as the rest of this note.
+
+### Principle
+
+The library provides a few primitives; recovering from a failed transition is the case
+implementer's job. The agent is called in only when something peculiar happens.
+
+### Transition markers
+
+- Each transition request commits a `transition_started` journal row before any work; the
+  commit that applies the transition writes `transition_ended`.
+- `cases` carries an in-flight marker (run id, event, timestamp) set by the start commit and
+  cleared by the end commit, so finding unbalanced cases is one indexed query.
+- An in-flight case whose lease is stale is **interrupted**: journaled as such, and its fail
+  counter is incremented (decided: same counter as `@FAIL`, no separate guard), so
+  `@FAIL > 0` edges route it to recovery. If no `@FAIL` edge matches, it is parked as an
+  `interrupted_transition` agenda item.
+- Docs encourage implementers to write new files rather than edit in place, combined with the
+  library's temp-file-then-rename `write_asset`, so a torn write leaves an orphan file, not a
+  half-overwritten one. Steps that might leave corrupted files should provide `@FAIL > 0`
+  handlers.
+
+### Transaction shape
+
+`trigger()` must not hold a SQLite transaction open while user code runs: (1) short commit for
+the start marker; (2) user code with no transaction open, property-bag changes buffered;
+(3) short commit applying the transition, buffered bag, end marker, and clearing checkpoints.
+
+### Checkpoints (ephemeral)
+
+- `self.checkpoint(pdf_gen_started=True)` writes immediately in its own tiny commit and
+  survives rollback. Purpose: let steps be idempotent across crashes.
+- Checkpoints are ephemeral: stored beside the in-flight marker keyed by run id, deleted in the
+  commit of a successful transition. Anything meant to persist goes in the property bag (or the
+  outbox for external side effects, e.g. "invoice already emailed").
+- After an interruption they survive; the recovery step reads `self.recovery` (interrupted run
+  id(s), their checkpoints, last journaled exception). They are cleared when the next transition
+  succeeds. If recovery is itself interrupted, checkpoints accumulate per run id.
+- Writing a checkpoint adds no journal row. When an interruption is detected, the interrupted
+  journal row snapshots that run's checkpoints, so they become permanent only when something
+  went wrong.
+- If a checkpoint write fails (lock past `busy_timeout`, disk full): raise
+  `CheckpointWriteError`; `trigger()` stops rather than continuing without breadcrumbs, journals
+  it if possible, and raises a `user_attention` agenda item with `pool.inspect()` details.
+
+### R02 — crash mid-run (thought experiment)
+
+Friction points and leanings:
+
+- Stale leases: leases carry a run id; stale-lease release on next run.
+- Outbox side-effect uncertainty: distinguish `sent` from `done`; reconcile via a `check` op or
+  `needs_human`; never blindly retry `sent`.
+- Torn asset writes: library `write_asset` (temp + rename).
+- Asset/state skew: writes must be safe to repeat (checkpoints help).
+- Non-idempotent external writes go through the outbox.
+- A new agent lacks memory: the agenda gets a "since last run" header.
+- Pool corruption: header check (`application_id`/`user_version`) on open, `integrity_check` in
+  `totobots doctor`.
+- Left out of the design: mirroring Python WARNING/ERROR logs into the journal.
+
+### R03 — model changes mid-campaign (thought experiment, open)
+
+Setup: 400-invoice pool, 212 open; agent adds `needs_po_match` after `extracted`, renames
+`rejected` to `declined`, adds required `po.json` asset.
+
+- Detection: new definition hash creates a new version labeled with its datetime; the agenda
+  header announces it with the count of open cases on old versions.
+- Old-version cases: lean toward running them on their stored graph, resolving guards/actions by
+  name on the current class, parking any case whose name is missing with a `model_drift` ask.
+- Renames: plain reclassify refuses cases with no same-named state; migration module could accept
+  a declared rename map, e.g. `migrate(pool, "InvoiceCase", renames={"rejected": "declined"})`,
+  journaled per move.
+- Awaiting async: resting, so reclassifiable, but saved outcome names must match an
+  `@ASYNC_DONE` edge in the new model or the case is blocked.
+- Skipped new steps: the migration report lists cases already past the new state; the agent
+  re-routes via a manual edge or accepts (ties to R07).
+- New required assets: dry run flags cases missing them before trust-state gated reads fail.
+- Stale answers: R06 context fingerprint rejects answers to changed asks.
+- `totobots case migrate --dry-run` prints counts: clean, needs rename, blocked, awaiting.
+- Throwaway pools: finish or delete rather than migrate.
+- Open questions: (a) run old-version cases on their stored graph, or refuse until migrated?
+  (b) is a migration-time rename map an acceptable exception to "no `force_state()`"?
