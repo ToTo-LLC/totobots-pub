@@ -6,7 +6,7 @@
 > agreed; everything else is open. Re-read with fresh eyes before writing code.
 > Updated 2026-12-31 with §7 (reclassify) and §8 (bulk remote operations / async op batch)
 > and §9 (FSMCasePool / SQLite pool, assets, model versions) and §10 (agent at the core:
-> asks, run/agenda loop, CLI).
+> asks, run/agenda loop, CLI) and §11 (control plane, advice, journaling, R06).
 
 ## Goal
 
@@ -531,8 +531,89 @@ Friction points found:
 8. Resumability across agent turns/context limits favors persistent pools for long jobs.
 
 Other scenarios queued: R02 crash mid-run; R03 model upgrade mid-campaign; R04 fan-out across
-sub-agents; R05 Pyodide copy-in/copy-out; R06 human approval spanning days; R07 reprocessing
+sub-agents; R05 Pyodide copy-in/copy-out; R07 reprocessing
 after a classification bug.
+
+## 11. Control plane, advice, journaling, and human answers (Decided unless noted)
+
+Added 2026-12-31.
+
+### Framing
+
+**"The agent is the control plane"** (`FSMCasePool`) versus **"Python is the control plane"**
+(`FolderBackedCase`). Suggested companion line so readers don't infer the FSM no longer
+matters: *the agent is the control plane; the FSM is the guardrail.*
+
+### `FSMCase.advise` — advice in the trigger result
+
+- `trigger()`'s result object carries `advice: [Advice(level, message, suggested_actions)]`,
+  same style as agent-recoverable errors but nothing failed. Levels roughly `info`,
+  `agent_attention`, `user_attention`.
+- Raised from guards/actions, e.g.
+  `self.advise("Invoice total differs from PO by more than 5%", level="user_attention",
+  suggest=["Ask Dave before paying"])`.
+- Advice is also **collected into the agenda** (grouped and de-duplicated: one line, many case
+  ids), because during `pool.run()` the agent never sees individual trigger results.
+- `self.advise(..., attention_states=[...])` writes an annotation directly so it reliably
+  resurfaces later (the case does the thing the agent might forget); advice without it is a
+  one-run nudge.
+- **Use sparingly** (Decided): advice is primarily for activities and concerns that **cannot be
+  handled inside the FSM framework**. Anything modelable belongs in the FSM — e.g. getting human
+  approval is a state with an ask, not ad-hoc advice. Possible `doctor` warning for models that
+  advise on most transitions.
+
+### Case-written journal entries
+
+- `self.note("…")` lets an `FSMCase` add short journal entries (`kind=note`, hard-capped,
+  e.g. ~500 chars, truncated beyond). Replaces FBC's per-case log files for teasing out one
+  object's lifecycle without digging through the application log.
+- **Exceptions in `trigger()`:** caught, journaled as `kind=error` with exception type, message,
+  and only the innermost frame (`file:line in function`) — **no full stack dump** — then
+  re-raised. Because the transition's transaction rolls back, the error entry is written in its
+  own small transaction afterwards.
+- **WARNING/ERROR log mirroring into the journal: left out of this design** (Decided).
+
+### Journaling answers
+
+- The journal records **that** an ask was answered: which ask, who answered (agent / human /
+  relayed), when. The current value lives in the property bag (source of truth).
+- Human and relayed answers additionally keep the full value plus the source quote, for
+  traceability.
+- **No answer hash** and no base-level answer history (Decided): with the original discarded, a
+  hash only says "it changed", which is rarely useful. A case that needs retention of its own
+  answers makes its own provisions (e.g. in its property bag).
+
+### Thought experiment R06 — human approval spanning days
+
+Scenario: in the vendor inbox, an `InvoiceEmailCase` finds the invoice total doesn't match the
+PO. The agent drafts a vendor reply that Dave must approve before it is sent, possibly days
+later.
+
+Mapping: state `awaiting_approval` with ask "Approve this vendor reply?",
+`Choice(["approve","edit","reject"])`, context `draft_reply.txt` + `po_diff`; exits
+`send [@ANSWER(decision=approve)]`, `revise [@ANSWER(decision=edit)]`,
+`close [@ANSWER(decision=reject)]`, plus `remind [@DWELL>2d]`.
+
+Friction points (open unless noted):
+
+1. **The answerer isn't the agent.** Asks need an `answerer` field (`agent` | `human` |
+   `either`). The agenda lists human asks separately ("waiting on Dave"), and
+   `submit_answers` refuses an agent answer to a human ask unless marked relayed.
+2. **How the human answer gets in:** typically relayed by the agent from chat —
+   `submit_answers` with `relayed_by` and the human's quote, journaled in full (see above).
+3. **Throwaway pools break:** a run can't finish while cases wait days. Either the pool
+   persists, or waiting cases are exported and picked up later. "End a run with cases still
+   waiting" should be a clean, first-class outcome.
+4. **Stale answers:** if a corrected invoice arrives before approval, approving the old draft is
+   wrong. Option: asks fingerprint their context assets so an answer is rejected if the context
+   changed since it was asked; and/or the agent annotates with
+   `attention_states=["awaiting_approval"]`.
+5. **Reminders/escalation** are `@DWELL` edges, but "remind" means notifying a human — a side
+   effect that goes through the outbox / the agent's notification channel.
+6. **Edit loop:** `edit` returns the case to `drafting` with feedback in the property bag
+   (`approval_feedback`) — a natural tie-in to the roadmap's user-feedback capability.
+7. **Batching for humans:** `agenda.batch()` should also produce a human-friendly digest that
+   can be answered in one message (e.g. "approve all except #4").
 
 ## Open questions / to revisit
 
@@ -553,3 +634,6 @@ after a classification bug.
 - Parent/child cases (e.g. one email with several invoices).
 - Whether agent asks and async ops share one pending-needs mechanism.
 - Final default pool filename and CLI command set.
+- Ask `answerer` field and relayed-answer provenance format.
+- Context fingerprinting on asks to reject stale answers.
+- Clean "end run with cases still waiting" outcome for throwaway pools.
