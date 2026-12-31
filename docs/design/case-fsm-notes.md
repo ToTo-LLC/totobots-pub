@@ -192,6 +192,8 @@ that would need async is performing bulk remote operations in parallel. Options 
 
 ### The design Dave liked ("the combination")
 
+**Adoption path (Decided, 2026-12-31).** The mechanism is entirely opt-in. Simple case models ignore it and write plain sync flows. Complex models that need async start with a working sync version, then add the `@ASYNC` path later as an optimization, declared first so it has higher priority; the sync edge remains the fallback for synchronous callers.
+
 - **Op batch ("accumulator").** Callers that permit async pass an accumulator into
   `trigger()`, e.g. `case.trigger(accumulator=batch)`. When a transition wants async work it
   enqueues it into the accumulator before returning. **No accumulator ⇒ the case is
