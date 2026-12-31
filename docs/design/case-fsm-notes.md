@@ -722,3 +722,70 @@ Setup: 400-invoice pool, 212 open; agent adds `needs_po_match` after `extracted`
 - Throwaway pools: finish or delete rather than migrate.
 - Open questions: (a) run old-version cases on their stored graph, or refuse until migrated?
   (b) is a migration-time rename map an acceptable exception to "no `force_state()`"?
+
+## 13. Case keys, file working sets, and Pyodide sessions (2026-12-31)
+
+> **Status: half-baked brainstorm, not a spec.** Same caveats as the rest of this note.
+
+### Case keys (FBC `external_id`, generalized)
+
+- Decided: lookup only in the base classes; no uniqueness enforcement. Deliberately not
+  overengineered — the classes are already complex.
+- Multiple keys per case, each a non-unique `(kind, value)` string pair, e.g.
+  `kind="email_msg_id"`, `kind="thread_id"`.
+- Storage: `case_keys(case_id, kind, value)` with an index on `(kind, value)`.
+- API: `case.add_key(kind, value)`; `pool.find(kind, value) -> list[case]` (possibly empty);
+  CLI `find`.
+- No `get_or_create`: pools are mostly a single controlled batch, so races are rare; docs say
+  check `find()` before creating (e.g. "has a case already been created for this email?").
+- Keys are written in the transition commit by default; `checkpoint`-style immediate writes are
+  allowed so a case is findable even after a crash right after creation.
+
+### `@requires_assets` — file preconditions on transitions
+
+- Decorator on a transition method naming assets (not paths):
+  `@requires_assets("invoice_pdf", "po_json")`. Inherits each asset's declared path/glob
+  (`many`) and `trust_states`.
+- Not a guard. Order: evaluate guards, select the edge, then check its required assets. If any
+  are missing locally, the transition is **deferred**: not attempted, no fail count, no
+  `transition_started` marker, no journal noise.
+- Decided: guards are forbidden from accessing assets. Any asset read during guard evaluation
+  raises `AssetAccessInGuardError`, an agent-recoverable error suggesting moving the needed
+  value into the property bag or the check into a `@requires_assets` transition.
+- Agenda gains one cross-case fetch list ("Files needed: 12 across 9 cases") plus structured
+  `agenda.fetch_list()` -> (case id, asset name, relative path). The agent copies the batch in
+  and runs again.
+- Files the agent cannot find stay listed; after a few runs they escalate to a
+  `user_attention` agenda item rather than the library inventing a failure.
+- Goal: avoid dumping every object's files into the session. The session working set = files
+  fetched + files produced; `export_bundle()` defaults to just that set.
+
+### R05 — Pyodide session with copy in/out (thought experiment)
+
+Setup: browser Pyodide sandbox receives yesterday's `fsm_case_pool.sqlite` and 40 new PDFs,
+runs the pool, copies results back to the host.
+
+- `sqlite3` is a separately loaded Pyodide package. Core `totobots_pub` must not import it; the
+  case module imports lazily and fails with a recoverable error naming the fix
+  (`await pyodide.loadPackage("sqlite3")` or `micropip`).
+- Biggest gap: copying the db but forgetting the files. Proposed fixed layout
+  `fsm_case_pool.sqlite` + sibling `fsm_case_pool.files/<case_id>/`, plus
+  `pool.export_bundle()` / `FSMCasePool.import_bundle()` on stdlib `zipfile` (open question:
+  make this the official format).
+- No-filesystem mode: Python 3.11+ `sqlite3.Connection.serialize()`/`deserialize()` moves the
+  db as bytes. Export uses this or the backup API and refuses while a transition is in flight
+  (avoids a stray `-journal`).
+- Leaking leases: export requires a closed pool with nothing in flight, which releases leases;
+  otherwise the host would see every case as interrupted and fire false `@FAIL`s.
+- Lost sessions: in copy mode the agenda shows "not exported since copy-in: N transitions".
+- Copy-back clobbering: optional generation counter in the db header; import-back refuses if
+  the base generation does not match; no merge (open question: include, or leave out for
+  simplicity).
+- No shell in Pyodide: the CLI cannot be the primary interface there; provide Python-level
+  parity, e.g. `totobots_pub.cli.run(["case", "run"]) -> str`.
+- No network: outbox ops accumulate; `@DWELL` timeout routes to the sync sibling edge. The
+  agenda says "N pending ops, no executor configured" so it doesn't look hung.
+- `@DWELL` is wall-clock: a pool resumed after sitting on disk fires its timeouts at once.
+  Correct, but document it.
+- Memory limits in browser MEMFS: largely addressed by the `@requires_assets` working set;
+  mount mode remains a later option.
