@@ -4,6 +4,7 @@
 > spitball between Dave Foster and the Totobots Pub assistant, then shelved for a few days.
 > Many points below are leanings, not decisions. Items marked **Decided** were explicitly
 > agreed; everything else is open. Re-read with fresh eyes before writing code.
+> Updated 2026-12-31 with §7 (reclassify) and §8 (bulk remote operations / async op batch).
 
 ## Goal
 
@@ -145,6 +146,125 @@ Leanings:
   storage. Pyodide sandboxes usually have isolated FS, so a pool there is effectively
   single-worker. Document all three host modes honestly.
 
+## 7. Reclassify — swapping FSM models while resting in a state (Decided to retain; details open)
+
+Added 2026-12-31. `FolderBackedCase` lets a case switch to a different FSM model mid-life
+(`case_reclassify_to(NewCls)`; see `case_design_patterns.md` #11 "Classifier front-door" in
+`totodev-pub`). Dave wants to **retain** this: it is a simple way to fragment large FSMs or
+model sub-states.
+
+**Decided:**
+
+- The swap happens **only while resting in a state** (e.g. `Idle`), never during a transition.
+- The only built-in compatibility rule: the target model must contain a state with the
+  **same name** as the case's current state.
+- Case data files and core plumbing are **model-agnostic**: any model can load any other
+  model's case data as long as it conforms on the current state.
+- The journal records **which model was in force** for every transition.
+
+Leanings (open):
+
+- Case YAML stores id, current state, counters, assets, and the current model's **name**;
+  model definitions live separately in a registry keyed by name.
+- One call: `case.reclassify("InvoiceModel")`. Refused while a `trigger()` holds the lease.
+  Missing state ⇒ agent-recoverable error listing the target model's states.
+- Journal: every transition entry carries the model name (ideally plus a short hash of the
+  model definition so model edits are visible). A reclassify is its own journal entry
+  (from-model, to-model, at-state), not a transition.
+- Atomicity: a single atomic temp-file-and-rename write of the case YAML (FBC needed a
+  two-phase commit; we likely don't). A crash leaves either the old or the new model.
+- Open: does reclassify reset `@DWELL` / `@FAIL` counters? (Leaning no — the case never left
+  the state.) FBC forced the hand-off state to be declared initial (`[*] --> classified`) to
+  satisfy reachability; consider a cleaner "entered by reclassify" marker later, but avoid
+  inventing syntax for now.
+
+## 8. Bulk remote operations — the op batch, `@ASYNC`, and `@ASYNC_DONE` (Leading design)
+
+Added 2026-12-31. **Decided:** case models stay **sync across the board**. The main use case
+that would need async is performing bulk remote operations in parallel. Options considered:
+
+1. An optional async prefetch hook on each case (Dave's first idea): pre-performs
+   high-latency, idempotent, non-state-modifying work for an upcoming transition. Rejected
+   as the main mechanism: pushes async into every case author's code and only works for reads.
+2. Declared read "needs" + a library-owned `pool.prefetch()`. Still a possible read-only
+   optimization later.
+3. **Outbox / waiting states** — chosen direction, refined into the design below.
+
+### The design Dave liked ("the combination")
+
+- **Op batch ("accumulator").** Callers that permit async pass an accumulator into
+  `trigger()`, e.g. `case.trigger(accumulator=batch)`. When a transition wants async work it
+  enqueues it into the accumulator before returning. **No accumulator ⇒ the case is
+  forbidden from using async.** Working names: `OpBatch` or `Outbox` (Dave's descriptive
+  name: "async accumulator").
+- **`@ASYNC` guard.** A context guard that passes only when an accumulator was passed in.
+  The case implementer declares an async path by putting `@ASYNC` on an edge. It describes
+  the *caller's* capability, not the case, so treat it as a special guard. **Recommendation:**
+  always offer a sync sibling edge for the same event so purely synchronous callers can use
+  the full lifecycle; declaration ordering makes this natural (list the `@ASYNC` edge first).
+  The parser can warn when an `@ASYNC` edge has no sync sibling.
+- **Async edges land in an awaiting state.** The transition must not claim the work is done
+  before it has run; the result arrives later as its own event.
+- **Ops are plain data, not coroutines:** e.g.
+  `(case_id, op_name, args, idempotency_key, allowed_outcomes)`. Serializable, inspectable,
+  code-generator friendly, re-runnable.
+- **Ops return an outcome name.** The async op returns a valid transition (event) name out of
+  the awaiting state, e.g. `"fetch_ok"` or `"fetch_failed"`.
+- **Durable outbox.** Each enqueued op is also written to the case's persisted outbox (the
+  accumulator is just a collector), and the runner saves the returned outcome there. If the
+  process dies between `trigger()` and `batch.run()`, `pool.pending_ops()` can rebuild the
+  batch.
+- **`@ASYNC_DONE` guard on exits from the awaiting state.** Passes only when the saved outcome
+  matches that edge's trigger name. Exits can therefore be **auto** edges: the guard keeps the
+  case parked until the result exists (same protection manual edges would give), and after
+  `batch.run()` a plain `trigger()` — from any process, including a sync caller — picks the
+  matching exit. Saving the result and advancing are separate, re-runnable steps.
+- **Timeout safety net.** Pair each awaiting state with a `@DWELL` timeout edge (no
+  `@ASYNC_DONE`). The parser can warn about awaiting-state exits lacking either
+  `@ASYNC_DONE` or a timeout guard.
+- **Validation.** The runner checks the returned outcome against the awaiting state's valid
+  exits; an invalid name is journaled as an agent-recoverable error and the case stays parked
+  until the timeout edge.
+- **Manual exits still allowed** for those who prefer them (`trigger("fetch_ok")`).
+- **Leases.** Release the lease when `trigger()` returns rather than holding it while ops are
+  in flight; completion triggers re-acquire and do the usual version check.
+- **Sync callers inheriting an awaiting case.** Either run the pending op inline
+  (`batch.run_sync()` on CPython) or wait for the timeout edge.
+- **Journal** records which path (async or sync) was taken. Cost: async-capable states have
+  two paths, roughly doubling tests there.
+
+Example:
+
+```
+idle -- fetch [@ASYNC] --> awaiting_fetch
+idle -- fetch --> fetched                          %% sync sibling, same event
+awaiting_fetch -- fetch_ok [@ASYNC_DONE] --> fetched
+awaiting_fetch -- fetch_failed [@ASYNC_DONE] --> idle
+awaiting_fetch -- give_up [@DWELL>10m] --> idle    %% timeout safety net
+```
+
+```python
+batch = OpBatch()                       # the "accumulator"
+for case in shard:
+    case.trigger(accumulator=batch)     # @ASYNC edges open only when it's passed
+await batch.run()                       # runs ops concurrently, saves each outcome
+for case in shard:
+    case.trigger()                      # @ASYNC_DONE exits fire
+```
+
+### The Pyodide wrinkle
+
+Pyodide runs Python on the same single JS thread that delivers network responses (`pyfetch`
+wraps JS `fetch` promises), has no threads, and its asyncio loop is the JS event loop. Sync
+code therefore cannot block waiting on async work (`asyncio.run()` /
+`run_until_complete()` fail or would freeze the thread). Options there: top-level `await`
+(most harnesses use `runPythonAsync`) — broadly available; `run_sync` via JSPI — newer
+Pyodide, runtime-dependent, can't be relied on; synchronous XHR in web workers — sequential
+only. Hence: `batch.run()` is natively `async`; a thin `run_sync()` wrapper uses
+`asyncio.run` on CPython, `run_sync` on Pyodide when JSPI is available, otherwise raises an
+agent-recoverable error telling the caller to `await batch.run()`. Everything else stays
+plain sync.
+
 ## Open questions / to revisit
 
 - Exact grammar subset and its error messages (agent-recoverable).
@@ -155,3 +275,5 @@ Leanings:
 - Whether `@VISITS` / `@AGE` are worth it; whether to keep FolderBackedCase's implicit
   `@FAIL<1` cap on auto edges.
 - What "minor performance considerations" we might add later without an async API.
+- Reclassify: counter reset semantics; whether to add an "entered by reclassify" marker.
+- Op batch: final name (`OpBatch` vs `Outbox`), op descriptor schema, outbox on-disk format, retry/idempotency policy.
